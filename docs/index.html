@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VALPICK — lightweight Valorant agent-pick overlay for Windows</title>
+<meta name="description" content="A zero-dependency Windows tray overlay for Valorant that reads Agent Select with built-in Windows OCR and recommends the best pick for your team comp, map, and personal pool.">
+<link rel="icon" href="img/valpick-icon.png">
+<style>
+  :root {
+    --bg: #0f1923;
+    --panel: #16222e;
+    --card: #1d2c3b;
+    --input: #101b26;
+    --line: #2b3e50;
+    --ink: #ece8e1;
+    --muted: #8fa3b8;
+    --dim: #60758a;
+    --red: #ff4655;
+    --red-dark: #d93442;
+    --teal: #00e5b4;
+    --amber: #f5b749;
+    --purple: #a78bfa;
+    --blue: #4ecdc4;
+    --paper: #f5f6f8;
+    --paper-ink: #16202a;
+    --paper-muted: #566676;
+    --paper-line: #dce1e7;
+    color-scheme: dark light;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--paper-ink);
+    font: 400 1.0625rem/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; margin: 0; }
+  h2 { font-size: clamp(1.75rem, 3.6vw, 2.4rem); font-weight: 700; line-height: 1.15; letter-spacing: -.015em; }
+  h3 { font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+  p { margin: 0; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: .55rem;
+    padding: .8rem 1.3rem;
+    border-radius: 8px;
+    background: var(--red); color: #fff;
+    font-weight: 600; text-decoration: none;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .btn:hover { background: var(--red-dark); transform: translateY(-1px); }
+  .btn.quiet {
+    background: transparent; color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+  .btn.quiet:hover { background: rgb(255 255 255 / .06); }
+  .btn.quiet-light {
+    background: transparent; color: var(--paper-ink);
+    box-shadow: inset 0 0 0 1.5px var(--paper-ink);
+  }
+  .btn.quiet-light:hover { background: rgb(22 32 42 / .06); }
+
+  /* ---- Dark Valorant-styled hero ---- */
+  .hero-band {
+    background: radial-gradient(circle at 80% 18%, rgb(255 70 85 / .14), transparent 46%),
+                radial-gradient(circle at 12% 85%, rgb(0 229 180 / .09), transparent 42%),
+                var(--bg);
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding-top: 1.25rem; padding-bottom: 1.25rem;
+  }
+  .logo {
+    display: inline-flex; align-items: center; gap: .6rem;
+    font-weight: 700; font-size: 1.05rem; letter-spacing: .04em; text-decoration: none;
+  }
+  .logo img { width: 1.85rem; height: 1.85rem; border-radius: 6px; }
+  header nav { display: flex; gap: 1.5rem; font-size: .95rem; }
+  header nav a { text-decoration: none; font-weight: 600; color: var(--muted); }
+  header nav a:hover { color: var(--ink); }
+
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(2rem, 5vw, 4rem); align-items: center;
+    padding-top: clamp(2rem, 5vw, 4rem); padding-bottom: clamp(3rem, 7vw, 5.5rem);
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: .45rem;
+    padding: .28rem .7rem; border-radius: 999px;
+    background: #123a32; color: var(--teal);
+    font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+    margin-bottom: 1.15rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.4rem, 5.6vw, 4.1rem);
+    font-weight: 800; line-height: 1.04; letter-spacing: -.025em; max-width: 13ch;
+  }
+  .lede { margin-top: 1.25rem; font-size: 1.125rem; color: var(--muted); max-width: 34rem; }
+  .get { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 2rem; }
+  .meta-line { margin-top: 1rem; font-size: .875rem; color: var(--dim); }
+
+  /* ---- Interactive HUD demo ---- */
+  .hud {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgb(0 0 0 / .48);
+    font-size: .84rem;
+  }
+  .hud-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: .5rem .75rem;
+    border-left: 3px solid var(--red);
+  }
+  .hud-title { display: flex; align-items: center; gap: .5rem; font-weight: 700; letter-spacing: .03em; }
+  .pill-auto {
+    background: #123a32; color: var(--teal);
+    font-size: .68rem; font-weight: 700; padding: .15rem .45rem; border-radius: 4px;
+  }
+  .hud-body { padding: .75rem; display: grid; gap: .6rem; }
+  .hud-box { background: var(--panel); border-radius: 6px; padding: .55rem .65rem; }
+  .hud-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  .hud-lbl { font-size: .68rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
+
+  .hud select {
+    background: var(--input); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 4px; padding: .22rem .45rem; font: 600 .8rem/1.2 inherit; cursor: pointer;
+  }
+  .preset-btns { display: flex; gap: .3rem; flex-wrap: wrap; }
+  .mini-btn {
+    background: var(--card); color: var(--muted); border: 0; border-radius: 4px;
+    padding: .22rem .5rem; font: 600 .72rem/1.2 inherit; cursor: pointer;
+  }
+  .mini-btn:hover { background: #26394c; color: var(--ink); }
+  .mini-btn.active { background: var(--red); color: #fff; }
+
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; margin-top: .45rem; }
+  .slot {
+    background: var(--input); color: var(--dim); border: 0; border-radius: 4px;
+    padding: .35rem .25rem; text-align: center; font: 600 .76rem/1.1 inherit; cursor: pointer;
+  }
+  .slot.filled { background: #233547; color: var(--ink); }
+
+  .quick-picks { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .45rem; }
+  .agent-chip {
+    background: var(--card); color: var(--muted); border: 0; border-radius: 4px;
+    padding: .2rem .45rem; font: 600 .7rem/1.2 inherit; cursor: pointer;
+  }
+  .agent-chip:hover { background: #26394c; color: var(--ink); }
+  .agent-chip.picked { background: var(--red); color: #fff; }
+
+  .pillars { display: grid; grid-template-columns: repeat(6, 1fr); gap: .25rem; }
+  .pillar {
+    text-align: center; padding: .24rem .15rem; border-radius: 4px;
+    font-size: .68rem; font-weight: 700;
+  }
+  .pillar.good { background: #123a32; color: var(--teal); }
+  .pillar.partial { background: #3a2e14; color: var(--amber); }
+  .pillar.missing { background: #3a1820; color: #ff7a85; }
+
+  .rec-list { display: grid; gap: .4rem; }
+  .rec-card {
+    background: var(--card); border-radius: 6px; padding: .5rem .65rem;
+    display: grid; gap: .2rem;
+  }
+  .rec-top { display: flex; align-items: center; gap: .45rem; }
+  .rec-rank { color: var(--dim); font-weight: 800; width: 1.3rem; }
+  .rec-card:first-child .rec-rank { color: var(--red); }
+  .rec-name { font-weight: 700; color: var(--ink); }
+  .rec-role {
+    font-size: .64rem; font-weight: 800; padding: .1rem .35rem;
+    border-radius: 3px; background: var(--input);
+  }
+  .rec-score {
+    margin-left: auto; background: var(--input); color: var(--teal);
+    font-weight: 800; font-size: .82rem; padding: .1rem .45rem; border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .rec-why { font-size: .74rem; color: var(--muted); }
+
+  /* ---- Light content bands ---- */
+  section.band { padding: clamp(3.2rem, 7vw, 5.2rem) 0; }
+  section.band + section.band { border-top: 1px solid var(--paper-line); }
+  .intro { max-width: 42rem; margin-top: .85rem; color: var(--paper-muted); font-size: 1.1rem; }
+
+  .grid-3 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1.5rem 2.25rem; margin-top: 2.25rem; list-style: none; padding: 0;
+  }
+  .grid-3 li {
+    background: #fff; border: 1px solid var(--paper-line); border-radius: 12px;
+    padding: 1.35rem 1.4rem;
+  }
+  .grid-3 p { margin-top: .45rem; color: var(--paper-muted); font-size: .98rem; }
+
+  .score-bars {
+    display: grid; gap: .85rem; margin-top: 2rem; max-width: 44rem;
+  }
+  .s-row {
+    display: grid; grid-template-columns: 11.5rem 1fr 4.5rem; align-items: center; gap: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .s-track { height: .65rem; background: #e3e7ec; border-radius: 99px; overflow: hidden; }
+  .s-fill { height: 100%; background: var(--red); border-radius: 99px; }
+  .s-pts { text-align: right; font-weight: 700; color: var(--paper-muted); font-size: .92rem; }
+
+  .install-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 2rem; margin-top: 2rem;
+  }
+  pre {
+    margin: .85rem 0 0; padding: 1rem 1.15rem; border-radius: 10px;
+    background: var(--bg); color: var(--ink);
+    font: 500 .88rem/1.6 Consolas, "Cascadia Code", monospace;
+    overflow-x: auto;
+  }
+  code { font-family: Consolas, "Cascadia Code", monospace; font-size: .92em; }
+
+  footer {
+    border-top: 1px solid var(--paper-line);
+    padding: 2rem 0 3rem;
+    color: var(--paper-muted);
+    font-size: .93rem;
+  }
+  .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .s-row { grid-template-columns: 8.5rem 1fr 3.5rem; gap: .6rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero-band">
+  <header class="top wrap">
+    <a class="logo" href="#top">
+      <img src="img/valpick-icon.png" alt="">
+      <span>VALPICK</span>
+    </a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#scoring">Scoring</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/mvrck19/valpick">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero wrap" id="top">
+    <div>
+      <span class="eyebrow">● 100% PASSIVE WINDOWS OCR · VANGUARD-SAFE</span>
+      <h1>The right Valorant pick, before the timer hits zero.</h1>
+      <p class="lede">A tiny Windows tray overlay that watches Agent Select using built-in Windows OCR, reads the map and your four teammates in ~96&nbsp;ms, and ranks your best picks by team comp, utility gaps, synergies, and comfort.</p>
+      <div class="get">
+        <a class="btn" href="https://github.com/mvrck19/valpick">Get it on GitHub</a>
+        <a class="btn quiet" href="#install">Quick setup</a>
+      </div>
+      <p class="meta-line">Windows 10/11 · Python 3.10+ · Zero third-party packages · ~0% CPU when Valorant is closed</p>
+    </div>
+
+    <!-- Live interactive mini-HUD -->
+    <div class="hud" aria-label="Interactive VALPICK recommendation demo">
+      <div class="hud-bar">
+        <span class="hud-title">VALPICK <span class="pill-auto">● LIVE DEMO</span></span>
+        <span style="color:var(--dim);font-size:.72rem">Try clicking teammates ↓</span>
+      </div>
+      <div class="hud-body">
+        <div class="hud-box">
+          <div class="hud-row">
+            <div style="display:flex;align-items:center;gap:.45rem">
+              <span class="hud-lbl">MAP</span>
+              <select id="demo-map" aria-label="Map">
+                <option value="Ascent">Ascent</option>
+                <option value="Bind">Bind</option>
+                <option value="Breeze">Breeze</option>
+                <option value="Corrode">Corrode</option>
+                <option value="Haven">Haven</option>
+                <option value="Lotus">Lotus</option>
+                <option value="Split">Split</option>
+                <option value="Summit">Summit</option>
+                <option value="Sunset">Sunset</option>
+              </select>
+            </div>
+            <div class="preset-btns">
+              <button class="mini-btn" type="button" data-preset="duelists">2 Duelists</button>
+              <button class="mini-btn" type="button" data-preset="nosent">No Sentinel</button>
+              <button class="mini-btn" type="button" data-preset="clear">Clear</button>
+            </div>
+          </div>
+
+          <div class="slots" id="demo-slots"></div>
+          <div class="quick-picks" id="demo-chips"></div>
+        </div>
+
+        <div class="hud-box">
+          <div class="pillars" id="demo-pillars"></div>
+        </div>
+
+        <div class="rec-list" id="demo-recs"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<main>
+  <section class="band" id="how">
+    <div class="wrap">
+      <h2>Stays invisible until you actually need it</h2>
+      <p class="intro">No Electron bloat, no Overwolf ads, and no poking at Riot's game process or undocumented local APIs. VALPICK sits quietly in your Windows system tray and only appears when Valorant is in Agent Select.</p>
+      <ul class="grid-3">
+        <li>
+          <h3>Passive Windows OCR (~96&nbsp;ms)</h3>
+          <p>Reads just two small strips of the screen (top-left map banner and bottom-center teammate cards) using Windows 10/11's built-in <code>Windows.Media.Ocr</code> engine — masking out your own center slot so your pick never shifts the advice.</p>
+        </li>
+        <li>
+          <h3>Game-only visibility</h3>
+          <p>Starts hidden in your notification tray. Only pops up when Valorant is the active foreground window and Agent Select is open, auto-hides the moment you Alt-Tab or the match begins, and sleeps at ~0% CPU when Valorant is closed.</p>
+        </li>
+        <li>
+          <h3>100% Vanguard-safe</h3>
+          <p>It's a standard frameless <code>tkinter</code> window + Win32 tray icon and global <code>Alt+V</code> hotkey. Zero DirectX injection, zero memory reading, zero process hooks.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" id="scoring">
+    <div class="wrap">
+      <h2>Transparent math, under 1&nbsp;ms</h2>
+      <p class="intro">Every unpicked agent out of all 30 agents (through Tejo, Waylay, Veto, Miks, and Hush) is scored across five clear factors — and every card tells you <em>why</em> it fits.</p>
+      <div class="score-bars">
+        <div class="s-row">
+          <strong>Role balance</strong>
+          <div class="s-track"><div class="s-fill" style="width:100%"></div></div>
+          <span class="s-pts">up to 35</span>
+        </div>
+        <div class="s-row">
+          <strong>Utility gaps</strong>
+          <div class="s-track"><div class="s-fill" style="width:86%"></div></div>
+          <span class="s-pts">up to 30</span>
+        </div>
+        <div class="s-row">
+          <strong>Your comfort pool</strong>
+          <div class="s-track"><div class="s-fill" style="width:57%;background:var(--teal)"></div></div>
+          <span class="s-pts">up to 20</span>
+        </div>
+        <div class="s-row">
+          <strong>Duo synergies</strong>
+          <div class="s-track"><div class="s-fill" style="width:43%;background:var(--amber)"></div></div>
+          <span class="s-pts">up to 15</span>
+        </div>
+        <div class="s-row">
+          <strong>Map meta (13 maps)</strong>
+          <div class="s-track"><div class="s-fill" style="width:34%;background:var(--purple)"></div></div>
+          <span class="s-pts">up to 12</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="install">
+    <div class="wrap">
+      <h2>Run it in 30 seconds</h2>
+      <p class="intro">Requires Windows 10/11 and Python 3.10+. No <code>pip install</code> needed — everything uses the Python standard library and built-in Windows APIs.</p>
+      <div class="install-grid">
+        <div>
+          <h3>1. Clone &amp; install shortcuts</h3>
+          <pre>git clone https://github.com/mvrck19/valpick.git
+cd valpick
+powershell -ExecutionPolicy Bypass -File install_shortcuts.ps1</pre>
+        </div>
+        <div>
+          <h3>2. Launch &amp; play</h3>
+          <pre># Double-click VALPICK Overlay on Desktop / Start Menu
+# (or run directly)
+pythonw overlay_app.py</pre>
+          <p style="margin-top:.75rem;color:var(--paper-muted);font-size:.95rem">Set Valorant's Display Mode to <strong>Windowed Fullscreen</strong>. Press <strong>Alt+V</strong> or click the tray icon anytime to open <strong>MY POOL</strong> and rate your mains.</p>
+        </div>
+      </div>
+      <div style="margin-top:2rem;display:flex;gap:.85rem;flex-wrap:wrap">
+        <a class="btn" href="https://github.com/mvrck19/valpick">View source on GitHub</a>
+        <a class="btn quiet-light" href="https://panoulis.dev">More projects on panoulis.dev</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>VALPICK · MIT License · Made by <a href="https://panoulis.dev">Panagiotis</a></span>
+    <span>Not affiliated with or endorsed by Riot Games.</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const ROLE_COL = { Controller: "#a78bfa", Initiator: "#4ecdc4", Duelist: "#ff4655", Sentinel: "#f5b749" };
+  const PILLARS = ["smokes", "flash", "info", "flank", "entry", "stall"];
+  const PLABELS = { smokes: "Smokes", flash: "Flash", info: "Info", flank: "Flank", entry: "Entry", stall: "Stall" };
+  const PWEIGHT = { smokes: 1.45, flash: 1.15, info: 1.05, flank: 0.95, entry: 1.05, stall: 0.75 };
+  const PTARGET = { smokes: 1.0, flash: 1.0, info: 0.9, flank: 0.85, entry: 0.95, stall: 0.85 };
+
+  const AGENTS = {
+    Omen:      { role: "Controller", u: { smokes:1.0, flash:.35, info:.1, flank:0, entry:.25, stall:.25 } },
+    Clove:     { role: "Controller", u: { smokes:1.0, flash:0, info:0, flank:0, entry:.65, stall:.35 } },
+    Brimstone: { role: "Controller", u: { smokes:1.0, flash:0, info:0, flank:0, entry:.35, stall:.9 } },
+    Viper:     { role: "Controller", u: { smokes:.8, flash:0, info:0, flank:.15, entry:0, stall:1.0 } },
+    Miks:      { role: "Controller", u: { smokes:1.0, flash:0, info:0, flank:0, entry:.45, stall:.65 } },
+    Sova:      { role: "Initiator",  u: { smokes:0, flash:0, info:1.0, flank:.1, entry:.1, stall:.45 } },
+    Fade:      { role: "Initiator",  u: { smokes:0, flash:.15, info:1.0, flank:.1, entry:.2, stall:.45 } },
+    Skye:      { role: "Initiator",  u: { smokes:0, flash:.95, info:.85, flank:0, entry:.2, stall:.15 } },
+    Breach:    { role: "Initiator",  u: { smokes:0, flash:1.0, info:0, flank:0, entry:.35, stall:.6 } },
+    "KAY/O":   { role: "Initiator",  u: { smokes:0, flash:1.0, info:.65, flank:0, entry:.25, stall:.45 } },
+    Tejo:      { role: "Initiator",  u: { smokes:0, flash:0, info:.85, flank:0, entry:.2, stall:.85 } },
+    Jett:      { role: "Duelist",    u: { smokes:.15, flash:0, info:0, flank:0, entry:1.0, stall:0 } },
+    Raze:      { role: "Duelist",    u: { smokes:0, flash:0, info:.35, flank:0, entry:1.0, stall:.55 } },
+    Neon:      { role: "Duelist",    u: { smokes:.2, flash:0, info:0, flank:0, entry:1.0, stall:.2 } },
+    Reyna:     { role: "Duelist",    u: { smokes:0, flash:.7, info:0, flank:0, entry:.55, stall:0 } },
+    Hush:      { role: "Duelist",    u: { smokes:0, flash:.9, info:0, flank:0, entry:.85, stall:.25 } },
+    Cypher:    { role: "Sentinel",   u: { smokes:.15, flash:0, info:.7, flank:1.0, entry:0, stall:.75 } },
+    Killjoy:   { role: "Sentinel",   u: { smokes:0, flash:0, info:.55, flank:.9, entry:0, stall:1.0 } },
+    Deadlock:  { role: "Sentinel",   u: { smokes:0, flash:0, info:.15, flank:.55, entry:0, stall:.95 } },
+    Vyse:      { role: "Sentinel",   u: { smokes:0, flash:.75, info:.45, flank:.85, entry:0, stall:.9 } },
+  };
+
+  const MAP_S = {
+    Ascent: ["Jett","Sova","Omen","Clove","Killjoy","KAY/O"],
+    Bind: ["Raze","Brimstone","Viper","Skye","Fade"],
+    Breeze: ["Viper","Jett","Sova","Cypher","KAY/O"],
+    Corrode: ["Fade","Raze","Cypher","Viper","Tejo","Miks"],
+    Haven: ["Omen","Sova","Cypher","Jett","Breach","Neon"],
+    Lotus: ["Omen","Raze","Fade","Viper","Killjoy","Neon"],
+    Split: ["Raze","Omen","Viper","Skye","Cypher"],
+    Summit: ["Sova","Neon","Cypher","Breach","Miks","Clove"],
+    Sunset: ["Cypher","Omen","Clove","Raze","Breach","Sova","Neon"],
+  };
+
+  const SYN = [
+    ["Jett","Sova",9,"Dart + Dash entry"], ["Jett","Omen",8,"Paranoia + Dash"],
+    ["Raze","Fade",10,"Seize + Nade combo"], ["Raze","Breach",8.5,"Stun + Satchel"],
+    ["Neon","Breach",10,"Fault Line + Sprint"], ["Neon","Miks",9,"Harmonize + Sprint"],
+    ["Raze","Hush",8.5,"Pull + Nade combo"], ["Tejo","Breach",9,"Concuss + Salvo"],
+    ["Sova","Cypher",7.5,"Double info lockdown"], ["Viper","Omen",8,"Dome + Wall smokes"],
+  ];
+
+  let teammates = ["Jett", "Reyna", "Sova"];
+  const mapSel = document.getElementById("demo-map");
+  const slotsEl = document.getElementById("demo-slots");
+  const chipsEl = document.getElementById("demo-chips");
+  const pillarsEl = document.getElementById("demo-pillars");
+  const recsEl = document.getElementById("demo-recs");
+
+  const QUICK = ["Jett","Raze","Reyna","Sova","Fade","Breach","Omen","Clove","Viper","Cypher","Killjoy","Miks"];
+
+  function render() {
+    const map = mapSel.value;
+    // Slots
+    slotsEl.innerHTML = "";
+    for (let i = 0; i < 4; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "slot" + (teammates[i] ? " filled" : "");
+      b.textContent = teammates[i] ? teammates[i] + " ×" : "P" + (i + 1);
+      if (teammates[i]) b.style.color = ROLE_COL[AGENTS[teammates[i]].role];
+      b.onclick = () => { if (teammates[i]) { teammates.splice(i, 1); render(); } };
+      slotsEl.appendChild(b);
+    }
+
+    // Quick chips
+    chipsEl.innerHTML = "";
+    QUICK.forEach(a => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "agent-chip" + (teammates.includes(a) ? " picked" : "");
+      b.textContent = a;
+      b.onclick = () => {
+        if (teammates.includes(a)) teammates = teammates.filter(x => x !== a);
+        else if (teammates.length < 4) teammates.push(a);
+        render();
+      };
+      chipsEl.appendChild(b);
+    });
+
+    // Team analysis
+    const rCount = { Controller:0, Initiator:0, Duelist:0, Sentinel:0 };
+    const pTot = { smokes:0, flash:0, info:0, flank:0, entry:0, stall:0 };
+    teammates.forEach(a => {
+      rCount[AGENTS[a].role]++;
+      PILLARS.forEach(p => pTot[p] += AGENTS[a].u[p]);
+    });
+
+    pillarsEl.innerHTML = "";
+    PILLARS.forEach(p => {
+      const st = pTot[p] >= PTARGET[p] ? "good" : (pTot[p] >= PTARGET[p] * 0.45 ? "partial" : "missing");
+      const d = document.createElement("div");
+      d.className = "pillar " + st;
+      d.textContent = PLABELS[p];
+      pillarsEl.appendChild(d);
+    });
+
+    // Score remaining agents
+    const scored = Object.entries(AGENTS)
+      .filter(([a]) => !teammates.includes(a))
+      .map(([a, info]) => {
+        const cnt = rCount[info.role];
+        let roleScore = cnt === 0 ? (info.role === "Controller" ? 35 : info.role === "Initiator" ? 28 : 26) : (cnt === 1 ? 17 : 3);
+        if (cnt === 1 && rCount.Controller === 0 && teammates.length === 4) roleScore = 6;
+
+        let gain = 0, maxP = 0, fills = [];
+        PILLARS.forEach(p => {
+          const gap = Math.max(0, PTARGET[p] - pTot[p]);
+          const df = Math.min(gap, info.u[p]);
+          gain += (df + Math.max(0, info.u[p] - df) * 0.15) * PWEIGHT[p];
+          maxP += PTARGET[p] * PWEIGHT[p];
+          if (gap >= 0.45 && info.u[p] >= 0.6) fills.push(PLABELS[p]);
+        });
+        const utilScore = Math.min(1, gain / (maxP * 0.42)) * 30;
+
+        let synScore = 0, synTxt = "";
+        teammates.forEach(m => {
+          const hit = SYN.find(([x,y]) => (x===a && y===m) || (x===m && y===a));
+          if (hit) { synScore += hit[2]; if (!synTxt) synTxt = `w/ ${m}: ${hit[3]}`; }
+        });
+        synScore = Math.min(15, synScore);
+
+        const isS = (MAP_S[map] || []).includes(a);
+        const mapScore = isS ? 12 : 0;
+        const total = Math.round(Math.min(100, ((roleScore + utilScore + synScore + mapScore) / 92) * 100));
+
+        const reasons = [];
+        if (cnt === 0) reasons.push(`Fills missing ${info.role}`);
+        if (isS) reasons.push(`S-tier on ${map}`);
+        if (fills.length) reasons.push(`Adds ${fills.slice(0,2).join(" + ")}`);
+        if (synTxt) reasons.push(`Synergy ${synTxt}`);
+        return { agent: a, role: info.role, total, reasons };
+      })
+      .sort((x, y) => y.total - x.total)
+      .slice(0, 3);
+
+    recsEl.innerHTML = "";
+    scored.forEach((r, idx) => {
+      const card = document.createElement("div");
+      card.className = "rec-card";
+      card.innerHTML = `
+        <div class="rec-top">
+          <span class="rec-rank">#${idx + 1}</span>
+          <span class="rec-name">${r.agent}</span>
+          <span class="rec-role" style="color:${ROLE_COL[r.role]}">${r.role.slice(0,3).toUpperCase()}</span>
+          <span class="rec-score">${r.total}</span>
+        </div>
+        <div class="rec-why">${r.reasons.slice(0,3).join(" · ")}</div>
+      `;
+      recsEl.appendChild(card);
+    });
+  }
+
+  mapSel.onchange = render;
+  document.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.onclick = () => {
+      const p = btn.dataset.preset;
+      if (p === "duelists") { mapSel.value = "Ascent"; teammates = ["Jett","Reyna","Sova"]; }
+      else if (p === "nosent") { mapSel.value = "Split"; teammates = ["Raze","Omen","Skye","Breach"]; }
+      else { teammates = []; }
+      render();
+    };
+  });
+  render();
+})();
+</script>
+</body>
+</html>
