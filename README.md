@@ -2,7 +2,7 @@
 
 A fast, zero-dependency Windows tray overlay for Valorant that watches Agent Select using passive Windows OCR and recommends the best agent for your team comp, map, and personal agent pool.
 
-**[Live Webpage & Interactive Demo →](https://mvrck19.github.io/valpick/)**
+**[Live Webpage & Interactive Demo →](https://valpick.panoulis.dev)**
 
 ## Features
 
