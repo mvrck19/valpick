@@ -7,13 +7,18 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from agents_data import AGENTS
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+if getattr(sys, "frozen", False):
+    DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "VALPICK"
+else:
+    DATA_DIR = Path(__file__).resolve().parent / "data"
 PROFILE_PATH = DATA_DIR / "profile.json"
 
 COMFORT_LABELS = {

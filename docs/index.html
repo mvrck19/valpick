@@ -263,10 +263,10 @@
       <h1>The right Valorant pick, before the timer hits zero.</h1>
       <p class="lede">A tiny Windows tray overlay that watches Agent Select using built-in Windows OCR, reads the map and your four teammates in ~96&nbsp;ms, and ranks your best picks by team comp, utility gaps, synergies, and comfort.</p>
       <div class="get">
-        <a class="btn" href="https://github.com/mvrck19/valpick">Get it on GitHub</a>
-        <a class="btn quiet" href="#install">Quick setup</a>
+        <a class="btn" href="https://github.com/mvrck19/valpick/releases/latest/download/VALPICK.exe">Download VALPICK.exe</a>
+        <a class="btn quiet" href="https://github.com/mvrck19/valpick/releases">All releases</a>
       </div>
-      <p class="meta-line">Windows 10/11 · Python 3.10+ · Zero third-party packages · ~0% CPU when Valorant is closed</p>
+      <p class="meta-line">Windows 10/11 · Standalone portable .exe (no Python required) · ~0% CPU when Valorant is closed</p>
     </div>
 
     <!-- Live interactive mini-HUD -->
@@ -371,25 +371,28 @@
 
   <section class="band" id="install">
     <div class="wrap">
-      <h2>Run it in 30 seconds</h2>
-      <p class="intro">Requires Windows 10/11 and Python 3.10+. No <code>pip install</code> needed — everything uses the Python standard library and built-in Windows APIs.</p>
+      <h2>Download &amp; run in seconds</h2>
+      <p class="intro">Grab the standalone Windows executable — no Python, no installer, no background services. Just run <code>VALPICK.exe</code> and set Valorant to <strong>Windowed Fullscreen</strong>.</p>
       <div class="install-grid">
         <div>
-          <h3>1. Clone &amp; install shortcuts</h3>
-          <pre>git clone https://github.com/mvrck19/valpick.git
-cd valpick
-powershell -ExecutionPolicy Bypass -File install_shortcuts.ps1</pre>
+          <h3>Portable Windows .exe (recommended)</h3>
+          <p style="margin-top:.5rem;color:var(--paper-muted);font-size:.96rem">Downloads directly from the latest automated GitHub Release. Starts silently in your Windows system tray; press <strong>Alt+V</strong> or click the tray icon anytime to rate your mains.</p>
+          <div style="margin-top:1.1rem;display:flex;gap:.75rem;flex-wrap:wrap">
+            <a class="btn" href="https://github.com/mvrck19/valpick/releases/latest/download/VALPICK.exe">Download VALPICK.exe</a>
+            <a class="btn quiet-light" href="https://github.com/mvrck19/valpick/releases">Release notes &amp; SHA-256</a>
+          </div>
+          <p style="margin-top:.75rem;color:var(--paper-muted);font-size:.86rem">Note: Windows SmartScreen may show a prompt on first launch since the binary is unsigned — click <em>More info → Run anyway</em>, or run from Python source.</p>
         </div>
         <div>
-          <h3>2. Launch &amp; play</h3>
-          <pre># Double-click VALPICK Overlay on Desktop / Start Menu
-# (or run directly)
+          <h3>Or run from Python source</h3>
+          <pre>git clone https://github.com/mvrck19/valpick.git
+cd valpick
 pythonw overlay_app.py</pre>
-          <p style="margin-top:.75rem;color:var(--paper-muted);font-size:.95rem">Set Valorant's Display Mode to <strong>Windowed Fullscreen</strong>. Press <strong>Alt+V</strong> or click the tray icon anytime to open <strong>MY POOL</strong> and rate your mains.</p>
+          <p style="margin-top:.75rem;color:var(--paper-muted);font-size:.92rem">Requires Python 3.10+ on Windows 10/11 with zero <code>pip install</code> dependencies.</p>
         </div>
       </div>
       <div style="margin-top:2rem;display:flex;gap:.85rem;flex-wrap:wrap">
-        <a class="btn" href="https://github.com/mvrck19/valpick">View source on GitHub</a>
+        <a class="btn quiet-light" href="https://github.com/mvrck19/valpick">View source on GitHub</a>
         <a class="btn quiet-light" href="https://panoulis.dev">More projects on panoulis.dev</a>
       </div>
     </div>
@@ -397,9 +400,12 @@ pythonw overlay_app.py</pre>
 </main>
 
 <footer>
-  <div class="wrap foot-row">
-    <span>VALPICK · MIT License · Made by <a href="https://panoulis.dev">Panagiotis</a></span>
-    <span>Not affiliated with or endorsed by Riot Games.</span>
+  <div class="wrap">
+    <div class="foot-row">
+      <span>VALPICK · MIT License · Made by <a href="https://panoulis.dev">Panagiotis</a></span>
+      <span><a href="https://github.com/mvrck19/valpick">GitHub</a> · <a href="https://panoulis.dev">panoulis.dev</a></span>
+    </div>
+    <p style="margin-top:.85rem;font-size:.82rem;line-height:1.5">VALPICK isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
   </div>
 </footer>
 

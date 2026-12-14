@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run engine and OCR matcher tests
+        run: |
+          python test_engine.py
+          python -c "from screen_scanner import extract_agents_from_ocr_lines, extract_map_from_ocr_lines; assert extract_agents_from_ocr_lines(['JETT','0MEN','KAY0','DEADL0CK']) == ['Jett','Omen','KAY/O','Deadlock']; assert extract_map_from_ocr_lines(['BREEZE','SWIFTPLAY']) == 'Breeze'; print('OCR matcher OK')"

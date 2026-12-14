@@ -14,6 +14,12 @@ A fast, zero-dependency Windows tray overlay for Valorant that watches Agent Sel
 
 ## Quick Start (Windows 10/11)
 
+### Option A: Standalone `.exe` (No Python needed)
+1. Download **`VALPICK.exe`** from the [latest GitHub Release](https://github.com/mvrck19/valpick/releases/latest).
+2. Double-click `VALPICK.exe` (it starts silently in your Windows system tray).
+3. Set Valorant's Display Mode to **Windowed Fullscreen**. Press **`Alt + V`** or click the tray icon anytime to configure **MY POOL**.
+
+### Option B: Run from Python source
 1. Make sure **Python 3.10+** is installed (`python --version`).
 2. Clone the repo:
    ```powershell
@@ -24,7 +30,11 @@ A fast, zero-dependency Windows tray overlay for Valorant that watches Agent Sel
    ```powershell
    powershell -ExecutionPolicy Bypass -File install_shortcuts.ps1
    ```
-4. Launch via **`launch_overlay.bat`** (or `pythonw overlay_app.py`), and set Valorant's Display Mode to **Windowed Fullscreen**.
+4. Launch via **`launch_overlay.bat`** (or `pythonw overlay_app.py`).
+
+## Legal Notice
+
+VALPICK isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
 ## Project Structure
 

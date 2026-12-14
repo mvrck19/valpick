@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v1.0.0) -- only used for manual runs'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.version || github.ref_name }}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run tests
+        run: python test_engine.py
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build standalone VALPICK.exe
+        shell: pwsh
+        run: |
+          pyinstaller `
+            --onefile `
+            --noconsole `
+            --name VALPICK `
+            --icon valpick.ico `
+            --add-data "ocr_worker.ps1;." `
+            --add-data "valpick.ico;." `
+            overlay_app.py
+
+      - name: Stage release assets and checksums
+        shell: pwsh
+        run: |
+          $version = "${{ env.RELEASE_TAG }}" -replace '^v', ''
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Copy-Item dist\VALPICK.exe "release-assets\VALPICK.exe"
+          Copy-Item dist\VALPICK.exe "release-assets\VALPICK-$version-portable.exe"
+          $hashes = Get-ChildItem release-assets\*.exe | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)"
+          }
+          Set-Content -Path "release-assets\SHA256SUMS.txt" -Value $hashes -Encoding ascii
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valpick-windows
+          path: release-assets/*
+
+  publish:
+    needs: build-windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: valpick-windows
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          gh release create "${{ env.RELEASE_TAG }}" \
+            "VALPICK.exe" \
+            "VALPICK-${version}-portable.exe" \
+            "SHA256SUMS.txt" \
+            --title "VALPICK ${{ env.RELEASE_TAG }}" \
+            --generate-notes \
+            --repo "${{ github.repository }}"

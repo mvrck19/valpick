@@ -17,8 +17,9 @@ from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
 from agents_data import AGENTS, MAP_NAMES
+from storage import RESOURCE_DIR
 
-WORKER_SCRIPT = Path(__file__).resolve().parent / "ocr_worker.ps1"
+WORKER_SCRIPT = RESOURCE_DIR / "ocr_worker.ps1"
 
 _TH32CS_SNAPPROCESS = 0x00000002
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000

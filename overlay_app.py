@@ -27,7 +27,7 @@ from agents_data import (
 from hotkey import GlobalHotkeyListener
 from recommender import analyze_team, recommend_agents
 from screen_scanner import ScreenAutoScanner
-from storage import COMFORT_LABELS, ProfileStore
+from storage import COMFORT_LABELS, DATA_DIR, RESOURCE_DIR, ProfileStore
 from tray_icon import SystemTrayIcon
 
 # Valorant-inspired dark HUD palette
@@ -55,7 +55,7 @@ COMFORT_COLORS = {
 
 HUD_WIDTH = 340
 HUD_HEIGHT = 520
-PID_FILE = Path(__file__).resolve().parent / "data" / "valpick.pid"
+PID_FILE = DATA_DIR / "valpick.pid"
 
 
 def _ensure_single_instance() -> None:
@@ -157,7 +157,7 @@ class ValPickOverlay:
 
         self.root = tk.Tk()
         self.root.title("VALPICK // Overlay")
-        icon_path = Path(__file__).resolve().parent / "valpick.ico"
+        icon_path = RESOURCE_DIR / "valpick.ico"
         if icon_path.exists():
             try:
                 self.root.iconbitmap(str(icon_path))
